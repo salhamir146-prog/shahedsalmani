@@ -140,4 +140,136 @@ function startTimer() {
   const endAt = examData.exam.end_at;
   const tick = () => {
     const now = Math.floor(Date.now() / 1000);
-    const remaining
+    const remaining = endAt - now;
+    const t = document.getElementById('timer');
+    t.textContent = fmtTime(remaining);
+    t.classList.toggle('warn', remaining < 300);
+    if (remaining <= 0 && !finished) {
+      submitExam(true);
+    }
+  };
+  tick();
+  timerInterval = setInterval(tick, 1000);
+}
+
+function startHeartbeat() {
+  heartbeatInterval = setInterval(async () => {
+    try { await API.post('/exam/heartbeat', {}); } catch {}
+  }, 15000);
+}
+
+function startAutoSave() {
+  saveInterval = setInterval(async () => {
+    if (finished) return;
+    const arr = Object.entries(answers).map(([question_id, answer]) => ({ question_id, answer }));
+    if (!arr.length) return;
+    try { await API.post('/exam/answers', { answers: arr }); } catch {}
+  }, 3000);
+}
+
+function scheduleSelfies() {
+  const times = examData.exam.selfie_times || [];
+  const startAt = examData.attempt.started_at;
+  const nowSec = Math.floor(Date.now() / 1000);
+  times.forEach((sec, i) => {
+    const slot = i + 1;
+    const delay = (startAt + sec - nowSec) * 1000;
+    if (delay > 0) {
+      selfieTimers.push(setTimeout(() => takeSelfie(slot), delay));
+    } else if (nowSec - (startAt + sec) < 60 && !selfieSlotsTaken.has(slot)) {
+      // Overdue slightly, take now
+      takeSelfie(slot);
+    }
+  });
+}
+
+async function takeSelfie(slot) {
+  if (!cameraStream || finished) return;
+  try {
+    const video = document.createElement('video');
+    video.srcObject = cameraStream;
+    await video.play();
+    await new Promise(r => setTimeout(r, 300));
+    const canvas = document.createElement('canvas');
+    canvas.width = 640; canvas.height = 480;
+    canvas.getContext('2d').drawImage(video, 0, 0, 640, 480);
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.7));
+    video.remove();
+    
+    const fd = new FormData();
+    fd.append('selfie', blob, `selfie-${slot}.jpg`);
+    fd.append('slot', String(slot));
+    
+    const res = await fetch(`${API.base}/exam/selfie`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${jwt}` },
+      body: fd
+    });
+    if (res.ok) {
+      selfieSlotsTaken.add(slot);
+      toast(`📸 سلفی ${slot} ثبت شد`);
+    } else {
+      await logEvent('selfie_failed', { slot });
+    }
+  } catch (err) {
+    console.error('selfie error', err);
+    await logEvent('selfie_error', { slot, msg: err.message });
+  }
+}
+
+async function logEvent(type, meta = {}) {
+  try {
+    await API.post('/exam/event', { type, meta });
+  } catch {}
+}
+
+function setupAntiCheat() {
+  // Visibility change
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !finished) {
+      logEvent('visibility_hidden');
+    }
+  });
+  // Blur
+  window.addEventListener('blur', () => {
+    if (!finished) logEvent('blur');
+  });
+  // Before unload
+  window.addEventListener('beforeunload', (e) => {
+    if (!finished) {
+      const data = JSON.stringify({ type: 'beforeunload', meta: {} });
+      navigator.sendBeacon(`${API.base}/exam/event`, new Blob([data], { type: 'application/json' }));
+    }
+  });
+  // Context menu & copy block
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('copy', e => e.preventDefault());
+}
+
+async function submitExam(auto = false) {
+  if (finished) return;
+  if (!auto && !confirm('آیا از ارسال آزمون مطمئن هستید؟')) return;
+  finished = true;
+  
+  clearInterval(timerInterval);
+  clearInterval(heartbeatInterval);
+  clearInterval(saveInterval);
+  selfieTimers.forEach(clearTimeout);
+  
+  try {
+    // Save final answers
+    const arr = Object.entries(answers).map(([question_id, answer]) => ({ question_id, answer }));
+    if (arr.length) await API.post('/exam/answers', { answers: arr });
+    const r = await API.post('/exam/finish', {});
+    document.getElementById('final-score').textContent = `نمره شما: ${r.score} / ${r.max_score}`;
+    show('view-done');
+  } catch (err) {
+    toast('خطا در ارسال: ' + err.message, 'error');
+    finished = false;
+  }
+  
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+}
