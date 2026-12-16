@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>آزمون دانش‌آموز</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="view-login" class="view center">
+    <div class="card" style="max-width:400px;">
+      <h1>🎓 ورود به آزمون</h1>
+      <p>کد ورودی که معلم به شما داده را وارد کنید:</p>
+      <input id="token-input" placeholder="مثلاً A1B2C3D4" style="text-align:center;font-size:1.2rem;letter-spacing:2px;text-transform:uppercase;">
+      <button class="btn primary block" onclick="enterExam()">ورود</button>
+      <div id="login-err" class="danger-box hidden"></div>
+    </div>
+  </div>
+
+  <div id="view-exam" class="view hidden">
+    <div class="timer" id="timer">--:--:--</div>
+    <div class="container">
+      <div id="exam-header" class="card"></div>
+      <div id="warning-area"></div>
+      <div id="questions-area"></div>
+      <div class="card">
+        <button class="btn primary block" id="submit-btn" onclick="submitExam()">پایان و ارسال آزمون</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-done" class="view center hidden">
+    <div class="card" style="max-width:400px;text-align:center;">
+      <h1>✅ آزمون تمام شد</h1>
+      <p>پاسخ‌های شما ثبت شد.</p>
+      <div id="final-score"></div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/student.js"></script>
+</body>
+</html>
