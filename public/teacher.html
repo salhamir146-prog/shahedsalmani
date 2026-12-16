@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>پنل معلم</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Login/Register -->
+    <div id="view-auth" class="view">
+      <div class="card" style="max-width:400px;margin:60px auto;">
+        <h1>👨‍🏫 ورود معلم</h1>
+        <div id="auth-tabs" class="tabs">
+          <button class="tab active" data-tab="login">ورود</button>
+          <button class="tab" data-tab="register">ثبت‌نام</button>
+        </div>
+        <form id="login-form">
+          <label>ایمیل</label><input type="email" id="login-email" required>
+          <label>رمز عبور</label><input type="password" id="login-pass" required>
+          <button class="btn primary block" type="submit">ورود</button>
+        </form>
+        <form id="register-form" class="hidden">
+          <label>نام</label><input id="reg-name">
+          <label>ایمیل</label><input type="email" id="reg-email" required>
+          <label>رمز عبور (حداقل ۶ کاراکتر)</label><input type="password" id="reg-pass" required minlength="6">
+          <button class="btn primary block" type="submit">ثبت‌نام</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="view-dash" class="view hidden">
+      <div class="row" style="align-items:center;margin-bottom:16px;">
+        <h1 style="flex:1;">📋 آزمون‌های من</h1>
+        <button class="btn" onclick="logout()">خروج</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="exams">آزمون‌ها</button>
+        <button class="tab" data-tab="students">دانش‌آموزان</button>
+      </div>
+      <div id="tab-exams">
+        <button class="btn primary" onclick="openCreateExam()">+ آزمون جدید</button>
+        <div id="exams-list" style="margin-top:12px;"></div>
+      </div>
+      <div id="tab-students" class="hidden">
+        <button class="btn primary" onclick="openCreateStudent()">+ دانش‌آموز جدید</button>
+        <div id="students-list" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- Exam Editor -->
+    <div id="view-exam" class="view hidden">
+      <button class="btn" onclick="show('view-dash');loadExams()">← بازگشت</button>
+      <h1 id="exam-title-h">ویرایش آزمون</h1>
+      <div class="card">
+        <div class="row">
+          <div><label>عنوان</label><input id="ex-title"></div>
+          <div><label>مدت (دقیقه)</label><input id="ex-duration" type="number" value="60"></div>
+        </div>
+        <label>زمان سلفی (ثانیه از شروع، با کاما جدا کنید)</label>
+        <input id="ex-selfie-times" value="180,600">
+        <button class="btn primary" onclick="saveExam()">ذخیره</button>
+      </div>
+      <h2>سوالات</h2>
+      <div id="questions-list"></div>
+      <button class="btn primary" onclick="openQuestionEditor()">+ سوال جدید</button>
+      <h2>فعال‌سازی</h2>
+      <div class="card">
+        <p>پس از فعال‌سازی، برای هر دانش‌آموز یک کد ورود یک‌بارمصرف تولید می‌شود.</p>
+        <button class="btn success" onclick="openActivate()">فعال‌سازی آزمون</button>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="view-results" class="view hidden">
+      <button class="btn" onclick="show('view-exam');loadExam(currentExam)">← بازگشت</button>
+      <h1>📊 نتایج آزمون</h1>
+      <div id="results-list"></div>
+    </div>
+
+    <!-- Attempt Detail -->
+    <div id="view-attempt" class="view hidden">
+      <button class="btn" onclick="show('view-results');loadResults(currentExam)">← بازگشت</button>
+      <h1>جزئیات دانش‌آموز</h1>
+      <div id="attempt-detail"></div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div id="modal" class="modal hidden">
+    <div class="card" id="modal-content"></div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/teacher.js"></script>
+</body>
+</html>
